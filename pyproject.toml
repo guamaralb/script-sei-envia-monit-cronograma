@@ -1,42 +1,27 @@
 [project]
-name = "script-sei-envia-monit-cronograma"
-version = "0.1.0"
-description = ""
+name = "script-sei-monitoramento-de-cronograma"
+version = "0.2.0"
+description = "Envia às regionais, pelo SEI, as remessas pendentes do Monitoramento de Cronograma (GEACS)"
 authors = [
     {name = "Gustavo Amaral Bernardino",email = "gu.amaralb@gmail.com"}
 ]
 readme = "README.md"
 
+[tool.poetry]
+packages = [{ include = "script_sei_monitoramento_de_cronograma" }]
+
 [tool.poetry.dependencies]
 python = ">=3.13,<4"
-pandas = "^2.3.3"
 openpyxl = "^3.1.5"
-webdriver-manager = "^4.0.2"
 selenium = "^4.39.0"
 python-dotenv = "^1.2.1"
-weasyprint = "^68.1"
-reportlab = "^4.4.10"
-sei-automacao = { path = "../../../sei-automacao", develop = true }
-xlsxwriter = "^3.2.9"
-impyla = "^0.23.0"
-jaydebeapi = "^1.2.3"
-pyodbc = "^5.3.0"
+sei-automacao = { path = "../sei-automacao", develop = true }
+
 
 [tool.poetry.group.dev.dependencies]
 taskipy = "^1.14.1"
 ruff = "^0.14.13"
-
-[tool.ruff]
-line-length = 79
-extend-exclude = ['migrations']
-
-[tool.ruff.lint]
-preview = true
-select = ['I', 'F', 'E', 'W', 'PL', 'PT', 'FAST']
-
-[tool.ruff.format]
-preview = true
-quote-style = 'single'
+pytest = "^9.1.1"
 
 
 [build-system]
@@ -48,11 +33,31 @@ lint = {cmd = 'poetry run ruff check'}
 pre_format = {cmd = 'poetry run ruff check --fix'}
 format = {cmd = 'poetry run ruff format'}
 
-pre_run_extrair_dl = {cmd = "poetry run task format"}
-run_extrair_dl = {cmd = "poetry run python script_sei_envia_monit_cronograma/main_extrair_dl.py"}
+# FLUXO ÚNICO: GERA AS PLANILHAS POR REGIONAL, ANEXA AOS PROCESSOS JÁ
+# EXISTENTES E ENVIA O E-MAIL. Ex.: poetry run task geacs_inicio -d 2026/12/21
+geacs_inicio = 'python script_sei_monitoramento_de_cronograma/main_geacs_inicio.py'
+pre_geacs_inicio = {cmd = "poetry run task format"}
+test = 'pytest'
 
-pre_run_extrair_ffe = {cmd = "poetry run task format"}
-run_extrair_ffe_vpb = {cmd = "poetry run python script_sei_envia_monit_cronograma/main_extrair_ffe_vpb.py"}
+[tool.pytest.ini_options]
+testpaths = ['tests']
+# Os módulos do script se importam pelo nome (ex.: from controle import ...)
+pythonpath = ['script_sei_monitoramento_de_cronograma']
 
-pre_run_enviar = {cmd = "poetry run task format"}
-run_enviar = {cmd = "poetry run python script_sei_envia_monit_cronograma/main_enviar.py"}
+[tool.ruff]
+line-length = 200
+extend-exclude = ['migrations', 'docs']
+
+[tool.ruff.lint]
+preview = true
+ignore = ['PLR0917', 'PLR0913']
+select = ['I', 'F', 'E', 'W', 'PL', 'PT', 'FAST']
+
+[tool.ruff.lint.per-file-ignores]
+"script_sei_monitoramento_de_cronograma/email_regional.py" = ["E501"]
+# Nos testes, comparar com números literais é o esperado
+"tests/*" = ["PLR2004"]
+
+[tool.ruff.format]
+preview = true
+quote-style = 'single'
