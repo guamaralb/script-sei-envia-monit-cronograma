@@ -35,8 +35,8 @@ format = {cmd = 'poetry run ruff format'}
 
 # FLUXO ÚNICO: GERA AS PLANILHAS POR REGIONAL, ANEXA AOS PROCESSOS JÁ
 # EXISTENTES E ENVIA O E-MAIL. Ex.: poetry run task geacs_inicio -d 2026/12/21
-geacs_inicio = 'python script_sei_monitoramento_de_cronograma/main_geacs_inicio.py'
-pre_geacs_inicio = {cmd = "poetry run task format"}
+run_geacs_inicio = 'python script_sei_monitoramento_de_cronograma/main_geacs_inicio.py'
+pre_run_geacs_inicio = {cmd = "poetry run task format"}
 test = 'pytest'
 
 [tool.pytest.ini_options]

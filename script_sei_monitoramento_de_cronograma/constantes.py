@@ -26,7 +26,7 @@ def arq_dados_regionais() -> Path:
 
 # --- Envio ----------------------------------------------------------------------
 # False: só gera as planilhas e o controle, para conferência, sem abrir o SEI
-ENVIO_LIBERADO = False
+ENVIO_LIBERADO = True
 # True: depois do e-mail, envia o processo à UNIDADE SEI da DadosRegionais e o
 # mantém aberto na GEACS
 ENCAMINHAR_PROCESSO = False
