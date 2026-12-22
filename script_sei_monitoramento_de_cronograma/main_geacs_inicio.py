@@ -12,6 +12,7 @@ execução da mesma data continua do primeiro que falta.
 import argparse
 import logging
 import sys
+import time
 from datetime import date, datetime
 from functools import partial
 from pathlib import Path
@@ -31,6 +32,9 @@ from sei_automacao import acessar_processo, encaminhar_processo, enviar_email, i
 from selenium import webdriver
 
 SCRIPT = 'geacs_inicio'
+# Conferência do e-mail na árvore, depois do envio
+_TENTATIVAS_EMAIL = 5
+_INTERVALO_EMAIL = 2  # segundos
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +173,19 @@ def _email_da_planilha(driver: webdriver.Remote, registro: Registro) -> str | No
     return next((doc['numero_sei'] for doc in docs if doc['nome_arvore'].startswith('E-mail') and da_geacs(doc)), None)
 
 
+def _esperar_email(driver: webdriver.Remote, registro: Registro) -> str | None:
+    """O e-mail recém-enviado. Reabre o processo a cada tentativa: a enviar_email
+    se satisfaz com qualquer "E-mail" da árvore, e o de um monitoramento anterior
+    a faz voltar antes de a árvore recarregar."""
+    for tentativa in range(_TENTATIVAS_EMAIL):
+        if tentativa:
+            time.sleep(_INTERVALO_EMAIL)
+        acessar_processo(driver, registro.num_processo)
+        if numero := _email_da_planilha(driver, registro):
+            return numero
+    return None
+
+
 def _enviar_email(driver: webdriver.Remote, registro: Registro) -> None:
     # Pode já estar na árvore, se a execução anterior caiu depois do envio
     numero = _email_da_planilha(driver, registro)
@@ -178,7 +195,7 @@ def _enviar_email(driver: webdriver.Remote, registro: Registro) -> None:
         acessar_processo(driver, registro.num_processo)
         assunto, corpo = montar_email(registro)
         enviar_email(driver, constantes.EMAIL_REMETENTE, [registro.email], assunto, corpo, NIVEL_ACESSO)
-        numero = _email_da_planilha(driver, registro)
+        numero = _esperar_email(driver, registro)
         if not numero:
             raise ErroFluxo('E-mail enviado, mas não encontrado na árvore. Confira no SEI antes de rodar de novo')
     registro.num_email_sei, registro.data_envio_email = numero, agora()

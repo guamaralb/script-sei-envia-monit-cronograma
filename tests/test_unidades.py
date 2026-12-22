@@ -74,6 +74,23 @@ def test_xlsx_igual_ao_csv(gravar_origem):
     assert ler_origem(do_xlsx, 1).pendencias == ler_origem(do_csv, 1).pendencias
 
 
+def test_datas_em_texto_dd_mm_aaaa(gravar_origem):
+    iso = ler_origem(gravar_origem([linha()]), 1).pendencias
+    datas = {'referencia': '01/11/2026', 'data_cadastramento': '09/12/2026', 'data_limite_cadastramento': '10/12/2026'}
+    do_csv = gravar_origem([linha(**datas)])
+    do_xlsx = do_csv.with_suffix('.xlsx')
+    gravar_xlsx(do_xlsx, [COLUNAS_ORIGEM, tuple((linha() | datas).values())])
+    assert ler_origem(do_csv, 1).pendencias == ler_origem(do_xlsx, 1).pendencias == iso
+
+
+@pytest.mark.parametrize('separador', [',', '\t'])
+def test_separador_do_csv(gravar_origem, separador):
+    arquivo = gravar_origem([linha(valor='1000')])
+    esperado = ler_origem(arquivo, 1).pendencias
+    arquivo.write_text(arquivo.read_text(encoding='utf-8').replace(';', separador), encoding='utf-8')
+    assert ler_origem(arquivo, 1).pendencias == esperado
+
+
 def test_competencias(gravar_origem, monkeypatch):
     arquivo = gravar_origem([linha(remessa=str(ano), referencia=f'{ano}-12-01') for ano in (2021, 2022, 2025, 2026)])
     monkeypatch.setattr(constantes, 'COMPETENCIA_INICIAL', '2022-01')
@@ -84,6 +101,8 @@ def test_competencias(gravar_origem, monkeypatch):
 def test_origem_invalida(gravar_origem, pasta):
     with pytest.raises(ErroConfiguracao, match='linha 3'):
         ler_origem(gravar_origem([linha(), linha(valor='#N/A')]), 1)
+    with pytest.raises(ErroConfiguracao, match='30417.39'):
+        ler_origem(gravar_origem([linha(valor='30417.39')]), 1)
     sem_valor = pasta / 'x.csv'
     sem_valor.write_text(';'.join(c for c in COLUNAS_ORIGEM if c != 'valor_pagar'), encoding='utf-8')
     with pytest.raises(ErroConfiguracao, match='valor_pagar'):

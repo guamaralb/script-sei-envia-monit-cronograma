@@ -23,7 +23,8 @@ processo fixo, reutilizado em todas as execuções.
 `poetry run task geacs_inicio -d 2026/12/21`
 
 1. Lê `dados/inputs/MonitoramentoDeCronograma-2026_12_21-vN` (`.csv` ou `.xlsx`).
-   Usa a maior versão da data; para outra, `-v 1`.
+   Deixe só um dos dois formatos por versão. Datas em texto podem estar em
+   `dd/mm/aaaa` ou `aaaa-mm-dd`. Usa a maior versão da data; para outra, `-v 1`.
 2. Gera `dados/planilhas_geradas/Remessas-<MUNICIPIO>-2026_12_21.xlsx`.
 3. No processo da regional (reaberto, se estiver concluído na GEACS): anexa a
    planilha, anexa as orientações em PDF (só se ainda não estiverem lá) e envia o

@@ -1,6 +1,7 @@
 from datetime import date
 
 import constantes
+import main_geacs_inicio
 import pytest
 from controle import Situacao
 from erros import ErroConfiguracao
@@ -35,6 +36,24 @@ def test_envio(ambiente, sei, rodar):
     assert set(processos) == {'UBA', 'UBERABA', 'ITAUNA'}
     assert (processos['UBA']['qtd_envios'], processos['ITAUNA']['qtd_envios']) == (1, 0)
     assert len(aba(ambiente, 'historico')) == 2
+
+
+def test_email_demora_a_aparecer_na_arvore(ambiente, sei, rodar, monkeypatch):
+    monkeypatch.setattr(main_geacs_inicio, '_INTERVALO_EMAIL', 0)
+    sei.atraso_email = 2
+    registros = rodar()
+    assert all(registros[m].situacao == Situacao.ENVIADO for m in ('UBA', 'UBERABA'))
+    assert len(sei.emails) == 2
+
+
+def test_email_nao_encontrado_nao_e_reenviado(ambiente, sei, rodar, monkeypatch):
+    monkeypatch.setattr(main_geacs_inicio, '_INTERVALO_EMAIL', 0)
+    sei.atraso_email = 99
+    assert 'não encontrado na árvore' in rodar()['UBA'].ultimo_erro
+    sei.atraso_email = sei._ocultos = 0
+    registros = rodar()
+    assert all(registros[m].situacao == Situacao.ENVIADO for m in ('UBA', 'UBERABA'))
+    assert len(sei.emails) == 2
 
 
 def test_rodar_de_novo_nao_repete(ambiente, sei, rodar, gravar_origem):

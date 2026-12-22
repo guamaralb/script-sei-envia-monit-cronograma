@@ -41,6 +41,8 @@ COLUNAS_ORIGEM = (
     'faixa',
 )
 _PADRAO_VERSAO = re.compile(r'-v(\d+)\.(?:csv|xlsx)$', re.IGNORECASE)
+# 1.234,56 ou 1234,56. Recusa 1234.56, que sem o ponto viraria 123456
+_PADRAO_VALOR = re.compile(r'-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?')
 
 
 class SituacaoRemessa(StrEnum):
@@ -123,14 +125,21 @@ def _inteiro(valor) -> int:
 
 def _centavos(valor) -> int:
     if isinstance(valor, str):
+        valor = valor.strip()
+        if not _PADRAO_VALOR.fullmatch(valor):
+            raise ValueError(f'valor_pagar fora do formato 1.234,56: {valor!r}')
         valor = float(valor.replace('.', '').replace(',', '.'))
     return round(valor * 100)
 
 
 def _data(valor) -> date:
+    """Data do Excel ou texto: dd/mm/aaaa ou aaaa-mm-dd, com ou sem hora."""
     if isinstance(valor, datetime):
         return valor.date()
-    return valor if isinstance(valor, date) else date.fromisoformat(valor[:10])
+    if isinstance(valor, date):
+        return valor
+    texto = valor.strip()[:10]
+    return datetime.strptime(texto, '%d/%m/%Y').date() if '/' in texto else date.fromisoformat(texto)
 
 
 def _pendencia(linha: dict) -> Pendencia:
@@ -157,7 +166,10 @@ def _pendencia(linha: dict) -> Pendencia:
 
 def _linhas_csv(arquivo: Path) -> Iterator[tuple | list]:
     with arquivo.open(encoding='utf-8-sig', newline='') as f:
-        yield from csv.reader(f, delimiter=';')
+        # O separador depende de quem exportou: é o mais frequente no cabeçalho
+        cabecalho = f.readline()
+        f.seek(0)
+        yield from csv.reader(f, delimiter=max(';,\t', key=cabecalho.count))
 
 
 def _linhas_xlsx(arquivo: Path) -> Iterator[tuple | list]:

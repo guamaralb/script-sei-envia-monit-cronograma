@@ -29,7 +29,7 @@ def arq_dados_regionais() -> Path:
 ENVIO_LIBERADO = True
 # True: depois do e-mail, envia o processo à UNIDADE SEI da DadosRegionais e o
 # mantém aberto na GEACS
-ENCAMINHAR_PROCESSO = False
+ENCAMINHAR_PROCESSO = True
 
 # --- Planilha de origem: dados/inputs/MonitoramentoDeCronograma-aaaa_mm_dd-vN ----
 PREFIXO_ORIGEM = 'MonitoramentoDeCronograma'
